@@ -7,8 +7,11 @@ pub fn main(init: std.process.Init) !void {
     var chunk: zlox.bytecode.Chunk = .empty;
     defer chunk.deinit(gpa);
 
-    try chunk.addConstant(gpa, 42, 1);
-    try chunk.addInstruction(gpa, .ret, 1);
+    for (1..6) |i| try chunk.addConstant(gpa, .fromNumber(@floatFromInt(i)), 1);
+    try chunk.addInstruction(gpa, .ret, 2);
 
     chunk.debug("test");
+
+    var vm: zlox.VM = .init();
+    try vm.interpret(gpa, &chunk);
 }

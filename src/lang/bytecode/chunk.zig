@@ -1,8 +1,6 @@
 const std = @import("std");
 const zlox = @import("../../zlox.zig");
 
-const Value = zlox.Value.Value;
-
 const Chunk = @This();
 
 pub const Instruction = enum(u8) {
@@ -15,7 +13,7 @@ pub const Instruction = enum(u8) {
 };
 
 bytes: std.ArrayListUnmanaged(u8),
-constants: std.ArrayListUnmanaged(Value),
+constants: std.ArrayListUnmanaged(zlox.Value),
 lines: std.ArrayListUnmanaged(struct { line: u32, count: u32 }),
 
 ////////////////////////////////////////
@@ -52,7 +50,7 @@ pub fn addInstruction(chunk: *Chunk, gpa: std.mem.Allocator, instruction: Instru
     try chunk.addByte(gpa, @backingInt(instruction), line);
 }
 
-pub fn addConstant(chunk: *Chunk, gpa: std.mem.Allocator, value: Value, line: u32) !void {
+pub fn addConstant(chunk: *Chunk, gpa: std.mem.Allocator, value: zlox.Value, line: u32) !void {
     const idx = chunk.constants.items.len;
 
     if (idx <= 0xFF) {
@@ -96,7 +94,7 @@ fn constantInstruction(name: []const u8, chunk: *const Chunk, offset: usize, com
     }
 
     std.debug.print("{s:<16} {d:>4} '", .{ name, idx });
-    zlox.Value.printValue(chunk.constants.items[idx]);
+    chunk.constants.items[idx].print();
     std.debug.print("'\n", .{});
 
     return offset + if (extra) 4 else 2;
@@ -133,6 +131,8 @@ pub fn debug(chunk: *Chunk, title: []const u8) void {
     while (offset < chunk.bytes.items.len) {
         offset = debugInstruction(chunk, chunk.bytes.items[offset], offset);
     }
+
+    std.debug.print("\n", .{});
 }
 
 ////////////////////////////////////////
