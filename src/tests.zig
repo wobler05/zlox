@@ -1,3 +1,3 @@
 test {
-    // tests here
+    _ = @import("lang/bytecode/chunk.zig");
 }

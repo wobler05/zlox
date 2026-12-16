@@ -137,4 +137,76 @@ pub fn debug(chunk: *Chunk, title: []const u8) void {
 
 ////////////////////////////////////////
 
-test "1" {}
+test "empty chunk" {
+    const chunk: Chunk = .empty;
+
+    try std.testing.expectEqual(@as(usize, 0), chunk.bytes.items.len);
+    try std.testing.expectEqual(@as(usize, 0), chunk.constants.items.len);
+    try std.testing.expectEqual(@as(usize, 0), chunk.lines.items.len);
+}
+
+test "addByte appends and merges lines" {
+    const gpa = std.testing.allocator;
+    var chunk: Chunk = .empty;
+    defer chunk.deinit(gpa);
+
+    try chunk.addByte(gpa, 0x01, 1);
+    try chunk.addByte(gpa, 0x02, 1);
+    try chunk.addByte(gpa, 0x03, 1);
+    try chunk.addByte(gpa, 0x04, 2);
+
+    try std.testing.expectEqualSlices(u8, &.{ 0x01, 0x02, 0x03, 0x04 }, chunk.bytes.items);
+
+    // lines: [{1,3}, {2,1}]
+    try std.testing.expectEqual(@as(usize, 2), chunk.lines.items.len);
+    try std.testing.expectEqual(@as(u32, 1), chunk.lines.items[0].line);
+    try std.testing.expectEqual(@as(u32, 3), chunk.lines.items[0].count);
+    try std.testing.expectEqual(@as(u32, 2), chunk.lines.items[1].line);
+    try std.testing.expectEqual(@as(u32, 1), chunk.lines.items[1].count);
+}
+
+test "addInstruction writes opcode byte" {
+    const gpa = std.testing.allocator;
+    var chunk: Chunk = .empty;
+    defer chunk.deinit(gpa);
+
+    try chunk.addInstruction(gpa, .ret, 1);
+    try chunk.addInstruction(gpa, .constant, 2);
+
+    try std.testing.expectEqual(@as(usize, 2), chunk.bytes.items.len);
+    try std.testing.expectEqual(@backingInt(Instruction.ret), chunk.bytes.items[0]);
+    try std.testing.expectEqual(@backingInt(Instruction.constant), chunk.bytes.items[1]);
+}
+
+test "addConstant small index" {
+    const gpa = std.testing.allocator;
+    var chunk: Chunk = .empty;
+    defer chunk.deinit(gpa);
+
+    try chunk.addConstant(gpa, 42, 1);
+
+    try std.testing.expectEqual(@as(usize, 2), chunk.bytes.items.len);
+    try std.testing.expectEqual(@backingInt(Instruction.constant), chunk.bytes.items[0]);
+    try std.testing.expectEqual(@as(u8, 0), chunk.bytes.items[1]);
+    try std.testing.expectEqual(@as(usize, 1), chunk.constants.items.len);
+}
+
+test "addConstant extra index" {
+    const gpa = std.testing.allocator;
+    var chunk: Chunk = .empty;
+    defer chunk.deinit(gpa);
+
+    // 256 констант → следующая получит индекс 256 (0x000100)
+    for (0..256) |i| {
+        try chunk.constants.append(gpa, @floatFromInt(i));
+    }
+
+    try chunk.addConstant(gpa, 256, 1);
+
+    try std.testing.expectEqual(@as(usize, 4), chunk.bytes.items.len);
+    try std.testing.expectEqual(@backingInt(Instruction.constant_extra), chunk.bytes.items[0]);
+    try std.testing.expectEqual(@as(u8, 0x00), chunk.bytes.items[1]);
+    try std.testing.expectEqual(@as(u8, 0x01), chunk.bytes.items[2]);
+    try std.testing.expectEqual(@as(u8, 0x00), chunk.bytes.items[3]);
+    try std.testing.expectEqual(@as(usize, 257), chunk.constants.items.len);
+}
