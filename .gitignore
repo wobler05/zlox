@@ -1,0 +1,6 @@
+# vs
+.vscode/
+
+# zig
+.zig-cache/
+zig-out/
