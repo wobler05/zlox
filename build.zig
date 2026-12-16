@@ -13,7 +13,7 @@ pub fn build(b: *std.Build) void {
 
     // to execute
     const exe = b.addExecutable(.{
-        .name = "z_lox",
+        .name = "zlox",
         .root_module = b.createModule(.{
             .root_source_file = b.path("src/main.zig"),
             .imports = &.{
