@@ -6,3 +6,5 @@ pub const Value = @import("lang/value.zig").Value;
 // pub const Object = @import("lang/object.zig").Object;
 
 pub const VM = @import("lang/vm.zig");
+
+pub const Scanner = @import("lang/compiler/scanner.zig");

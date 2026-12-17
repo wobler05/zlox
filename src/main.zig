@@ -4,14 +4,14 @@ const zlox = @import("zlox");
 pub fn main(init: std.process.Init) !void {
     const gpa = init.arena.allocator();
 
-    var chunk: zlox.bytecode.Chunk = .empty;
-    defer chunk.deinit(gpa);
+    const code =
+        \\  1123 + 3.4;
+    ;
 
-    for (1..6) |i| try chunk.addConstant(gpa, .fromNumber(@floatFromInt(i)), 1);
-    try chunk.addInstruction(gpa, .ret, 2);
+    var scanner: zlox.Scanner = .init(code);
+    const tokens = try scanner.getTokens(gpa);
 
-    chunk.debug("test");
-
-    var vm: zlox.VM = .init();
-    try vm.interpret(gpa, &chunk);
+    for (tokens.items(.tag), tokens.items(.lexem)) |tag, lex| {
+        std.debug.print("{s} '{s}'\n", .{ @tagName(tag), lex });
+    }
 }
